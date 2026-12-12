@@ -20,7 +20,7 @@
 #  define WIN32_LEAN_AND_MEAN
 #  define NOMINMAX
 #  include <windows.h>
-#else
+#elif !defined(_LIBCPP_ABI_PS5)
 #  include <dirent.h> // for DIR & friends
 #endif
 
@@ -115,7 +115,11 @@ public:
   }
 
   __dir_stream(const path& root, directory_options opts, error_code& ec) : __stream_(nullptr), __root_(root) {
+#if defined(_LIBCPP_ABI_PS5)
+    if ((__stream_ = detail::openDirectory(root)) == nullptr) {
+#else
     if ((__stream_ = ::opendir(root.c_str())) == nullptr) {
+#endif
       ec                      = detail::capture_errno();
       const bool allow_eacces = bool(opts & directory_options::skip_permission_denied);
       if (allow_eacces && ec == errc::permission_denied)
@@ -151,13 +155,21 @@ public:
 private:
   error_code close() noexcept {
     error_code m_ec;
+#if defined(_LIBCPP_ABI_PS5)
+    if (detail::closeDirectory(__stream_) == -1)
+#else
     if (::closedir(__stream_) == -1)
+#endif
       m_ec = detail::capture_errno();
     __stream_ = nullptr;
     return m_ec;
   }
 
+#if defined(_LIBCPP_ABI_PS5)
+  void* __stream_{nullptr};
+#else
   DIR* __stream_{nullptr};
+#endif
 
 public:
   path __root_;

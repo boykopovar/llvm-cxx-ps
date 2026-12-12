@@ -22,7 +22,9 @@
 #include "error.h"
 #include "format_string.h"
 
-#if defined(_LIBCPP_WIN32API)
+#if defined(_LIBCPP_ABI_PS5)
+#  include <Runtime/Filesystem.hpp>
+#elif defined(_LIBCPP_WIN32API)
 #  define WIN32_LEAN_AND_MEAN
 #  define NOMINMAX
 #  include <windows.h>
@@ -33,7 +35,7 @@
 #endif
 
 // We can use the presence of UTIME_OMIT to detect platforms that provide utimensat.
-#if defined(UTIME_OMIT)
+#if defined(UTIME_OMIT) && !defined(_LIBCPP_ABI_PS5)
 #  define _LIBCPP_USE_UTIMENSAT
 #endif
 
@@ -98,10 +100,12 @@ inline FILETIME timespec_to_filetime(TimeSpec ts) {
 }
 
 #else
+#if !defined(_LIBCPP_ABI_PS5)
 using TimeSpec = struct timespec;
 using TimeVal  = struct timeval;
 using StatT    = struct stat;
 
+#endif
 inline TimeVal make_timeval(TimeSpec const& ts) {
   using namespace chrono;
   auto Convert = [](long nsec) {
@@ -299,12 +303,16 @@ inline TimeSpec extract_mtime(StatT const& st) { return st.st_mtim; }
 inline TimeSpec extract_atime(StatT const& st) { return st.st_atim; }
 #endif
 
-#if _LIBCPP_HAS_FILESYSTEM
+#if _LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5)
 
 #  if !defined(_LIBCPP_WIN32API)
 inline bool posix_utimes(const path& p, std::array<TimeSpec, 2> const& TS, error_code& ec) {
   TimeVal ConvertedTS[2] = {make_timeval(TS[0]), make_timeval(TS[1])};
+#if defined(_LIBCPP_ABI_PS5)
+  if (detail::utimes(p, ConvertedTS) == -1) {
+#else
   if (::utimes(p.c_str(), ConvertedTS) == -1) {
+#endif
     ec = capture_errno();
     return true;
   }

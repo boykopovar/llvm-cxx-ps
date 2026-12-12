@@ -17,9 +17,12 @@
 #include <utility>
 
 #include "error.h"
+#if !defined(_LIBCPP_ABI_PS5)
 #include "posix_compat.h"
+#endif
 #include "time_utils.h"
 
+#if !defined(_LIBCPP_ABI_PS5)
 #if defined(_LIBCPP_WIN32API)
 #  define WIN32_LEAN_AND_MEAN
 #  define NOMINMAX
@@ -32,11 +35,23 @@
 #  include <unistd.h>
 #endif // defined(_LIBCPP_WIN32API)
 
+#endif
 _LIBCPP_BEGIN_NAMESPACE_FILESYSTEM
 
 namespace detail {
 
-#if !defined(_LIBCPP_WIN32API)
+#if defined(_LIBCPP_ABI_PS5)
+inline pair<string_view, file_type> posix_readdir(void* directory, error_code& ec) {
+    errno = 0;
+    ec.clear();
+    auto* entry = readDirectory(directory);
+    if (!entry) {
+        if (errno) ec = capture_errno();
+        return {};
+    }
+    return {string_view(entry->name, entry->nameLength), file_type::none};
+}
+#elif !defined(_LIBCPP_WIN32API)
 
 #  if defined(DT_BLK)
 template <class DirEntT, class = decltype(DirEntT::d_type)>
@@ -118,6 +133,7 @@ inline perms get_file_perm(const WIN32_FIND_DATAW& data) {
 using value_type  = path::value_type;
 using string_type = path::string_type;
 
+#if !defined(_LIBCPP_ABI_PS5)
 struct FileDescriptor {
   const path& name;
   int fd = -1;
@@ -196,6 +212,7 @@ private:
   explicit FileDescriptor(const path* p, int descriptor = -1) : name(*p), fd(descriptor) {}
 };
 
+#endif
 inline perms posix_get_perms(const StatT& st) noexcept { return static_cast<perms>(st.st_mode) & perms::mask; }
 
 inline file_status create_file_status(error_code& m_ec, path const& p, const StatT& path_stat, error_code* ec) {
@@ -212,6 +229,18 @@ inline file_status create_file_status(error_code& m_ec, path const& p, const Sta
 
   file_status fs_tmp;
   auto const mode = path_stat.st_mode;
+#if defined(_LIBCPP_ABI_PS5)
+  switch (mode & 0170000) {
+    case 0120000: fs_tmp.type(file_type::symlink); break;
+    case 0100000: fs_tmp.type(file_type::regular); break;
+    case 0040000: fs_tmp.type(file_type::directory); break;
+    case 0060000: fs_tmp.type(file_type::block); break;
+    case 0020000: fs_tmp.type(file_type::character); break;
+    case 0010000: fs_tmp.type(file_type::fifo); break;
+    case 0140000: fs_tmp.type(file_type::socket); break;
+    default: fs_tmp.type(file_type::unknown); break;
+  }
+#else
   if (S_ISLNK(mode))
     fs_tmp.type(file_type::symlink);
   else if (S_ISREG(mode))
@@ -229,6 +258,7 @@ inline file_status create_file_status(error_code& m_ec, path const& p, const Sta
   else
     fs_tmp.type(file_type::unknown);
 
+#endif
   fs_tmp.permissions(detail::posix_get_perms(path_stat));
   return fs_tmp;
 }
@@ -258,6 +288,7 @@ inline file_status posix_lstat(path const& p, error_code* ec) {
 }
 
 // http://pubs.opengroup.org/onlinepubs/9699919799/functions/ftruncate.html
+#if !defined(_LIBCPP_ABI_PS5)
 inline bool posix_ftruncate(const FileDescriptor& fd, off_t to_size, error_code& ec) {
   if (detail::ftruncate(fd.fd, to_size) == -1) {
     ec = get_last_error();
@@ -276,10 +307,12 @@ inline bool posix_fchmod(const FileDescriptor& fd, const StatT& st, error_code& 
   return false;
 }
 
+#endif
 inline bool stat_equivalent(const StatT& st1, const StatT& st2) {
   return (st1.st_dev == st2.st_dev && st1.st_ino == st2.st_ino);
 }
 
+#if !defined(_LIBCPP_ABI_PS5)
 inline file_status FileDescriptor::refresh_status(error_code& ec) {
   // FD must be open and good.
   m_status = file_status{};
@@ -291,6 +324,7 @@ inline file_status FileDescriptor::refresh_status(error_code& ec) {
   return m_status;
 }
 
+#endif
 } // namespace detail
 
 _LIBCPP_END_NAMESPACE_FILESYSTEM

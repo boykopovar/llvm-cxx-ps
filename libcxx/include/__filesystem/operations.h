@@ -27,7 +27,7 @@
 #  pragma GCC system_header
 #endif
 
-#if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
 
 _LIBCPP_BEGIN_NAMESPACE_FILESYSTEM
 
@@ -71,6 +71,7 @@ inline _LIBCPP_HIDE_FROM_ABI path absolute(const path& __p) { return __absolute(
 inline _LIBCPP_HIDE_FROM_ABI path absolute(const path& __p, error_code& __ec) { return __absolute(__p, &__ec); }
 inline _LIBCPP_HIDE_FROM_ABI path canonical(const path& __p) { return __canonical(__p); }
 inline _LIBCPP_HIDE_FROM_ABI path canonical(const path& __p, error_code& __ec) { return __canonical(__p, &__ec); }
+#if !defined(_LIBCPP_ABI_PS5)
 inline _LIBCPP_HIDE_FROM_ABI bool copy_file(const path& __from, const path& __to) {
   return __copy_file(__from, __to, copy_options::none);
 }
@@ -100,10 +101,12 @@ inline _LIBCPP_HIDE_FROM_ABI void copy(const path& __from, const path& __to, cop
 inline _LIBCPP_HIDE_FROM_ABI void copy(const path& __from, const path& __to, copy_options __opt, error_code& __ec) {
   __copy(__from, __to, __opt, &__ec);
 }
+#endif
 inline _LIBCPP_HIDE_FROM_ABI bool create_directories(const path& __p) { return __create_directories(__p); }
 inline _LIBCPP_HIDE_FROM_ABI bool create_directories(const path& __p, error_code& __ec) {
   return __create_directories(__p, &__ec);
 }
+#if !defined(_LIBCPP_ABI_PS5)
 inline _LIBCPP_HIDE_FROM_ABI void create_directory_symlink(const path& __target, const path& __link) {
   __create_directory_symlink(__target, __link);
 }
@@ -111,6 +114,7 @@ inline _LIBCPP_HIDE_FROM_ABI void
 create_directory_symlink(const path& __target, const path& __link, error_code& __ec) noexcept {
   __create_directory_symlink(__target, __link, &__ec);
 }
+#endif
 inline _LIBCPP_HIDE_FROM_ABI bool create_directory(const path& __p) { return __create_directory(__p); }
 inline _LIBCPP_HIDE_FROM_ABI bool create_directory(const path& __p, error_code& __ec) noexcept {
   return __create_directory(__p, &__ec);
@@ -121,6 +125,7 @@ inline _LIBCPP_HIDE_FROM_ABI bool create_directory(const path& __p, const path& 
 inline _LIBCPP_HIDE_FROM_ABI bool create_directory(const path& __p, const path& __attrs, error_code& __ec) noexcept {
   return __create_directory(__p, __attrs, &__ec);
 }
+#if !defined(_LIBCPP_ABI_PS5)
 inline _LIBCPP_HIDE_FROM_ABI void create_hard_link(const path& __target, const path& __link) {
   __create_hard_link(__target, __link);
 }
@@ -134,6 +139,7 @@ inline _LIBCPP_HIDE_FROM_ABI void create_symlink(const path& __target, const pat
 inline _LIBCPP_HIDE_FROM_ABI void create_symlink(const path& __target, const path& __link, error_code& __ec) noexcept {
   return __create_symlink(__target, __link, &__ec);
 }
+#endif
 inline _LIBCPP_HIDE_FROM_ABI path current_path() { return __current_path(); }
 inline _LIBCPP_HIDE_FROM_ABI path current_path(error_code& __ec) { return __current_path(&__ec); }
 inline _LIBCPP_HIDE_FROM_ABI void current_path(const path& __p) { __current_path(__p); }
@@ -248,9 +254,11 @@ inline _LIBCPP_HIDE_FROM_ABI path proximate(const path& __p, error_code& __ec) {
 inline _LIBCPP_HIDE_FROM_ABI path proximate(const path& __p, const path& __base = current_path()) {
   return __weakly_canonical(__p).lexically_proximate(__weakly_canonical(__base));
 }
+#if !defined(_LIBCPP_ABI_PS5)
 inline _LIBCPP_HIDE_FROM_ABI path read_symlink(const path& __p) { return __read_symlink(__p); }
 inline _LIBCPP_HIDE_FROM_ABI path read_symlink(const path& __p, error_code& __ec) { return __read_symlink(__p, &__ec); }
 
+#endif
 inline _LIBCPP_HIDE_FROM_ABI path relative(const path& __p, const path& __base, error_code& __ec) {
   path __tmp = __weakly_canonical(__p, &__ec);
   if (__ec)
@@ -281,11 +289,13 @@ inline _LIBCPP_HIDE_FROM_ABI void resize_file(const path& __p, uintmax_t __ns) {
 inline _LIBCPP_HIDE_FROM_ABI void resize_file(const path& __p, uintmax_t __ns, error_code& __ec) noexcept {
   return __resize_file(__p, __ns, &__ec);
 }
+#if !defined(_LIBCPP_ABI_PS5)
 _LIBCPP_EXPORTED_FROM_ABI space_info __space(const path&, error_code* __ec = nullptr);
 inline _LIBCPP_HIDE_FROM_ABI space_info space(const path& __p) { return __space(__p); }
 inline _LIBCPP_HIDE_FROM_ABI space_info space(const path& __p, error_code& __ec) noexcept {
   return __space(__p, &__ec);
 }
+#endif
 inline _LIBCPP_HIDE_FROM_ABI file_status status(const path& __p) { return __status(__p); }
 inline _LIBCPP_HIDE_FROM_ABI file_status status(const path& __p, error_code& __ec) noexcept {
   return __status(__p, &__ec);
@@ -294,8 +304,10 @@ inline _LIBCPP_HIDE_FROM_ABI file_status symlink_status(const path& __p) { retur
 inline _LIBCPP_HIDE_FROM_ABI file_status symlink_status(const path& __p, error_code& __ec) noexcept {
   return __symlink_status(__p, &__ec);
 }
+#if !defined(_LIBCPP_ABI_PS5)
 inline _LIBCPP_HIDE_FROM_ABI path temp_directory_path() { return __temp_directory_path(); }
 inline _LIBCPP_HIDE_FROM_ABI path temp_directory_path(error_code& __ec) { return __temp_directory_path(&__ec); }
+#endif
 inline _LIBCPP_HIDE_FROM_ABI path weakly_canonical(path const& __p) { return __weakly_canonical(__p); }
 inline _LIBCPP_HIDE_FROM_ABI path weakly_canonical(path const& __p, error_code& __ec) {
   return __weakly_canonical(__p, &__ec);

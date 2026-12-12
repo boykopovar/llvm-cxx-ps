@@ -116,6 +116,16 @@ jobs:
             exit 1
           fi
           echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify AnyPS5 release and headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git ls-remote --exit-code https://github.com/boykopovar/AnyPS5.git "refs/tags/$ANYPS5_VERSION" | cut -f1)
+          test "$revision" = "$ANYPS5_COMMIT"
+          curl --fail --location --retry 3 "https://github.com/boykopovar/AnyPS5/releases/download/$ANYPS5_VERSION/prx-headers-$ANYPS5_VERSION.zip" -o prx-headers.zip
+          echo "$ANYPS5_HEADERS_SHA256  prx-headers.zip" | sha256sum --check
+          cmake -E make_directory prx-headers
+          cmake -E chdir prx-headers cmake -E tar xf ../prx-headers.zip
       - name: Configure
         env:
           TARGET_PLATFORM: ${{ matrix.platform }}
@@ -132,6 +142,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="cmake/toolchains/$TARGET_TOOLCHAIN.cmake" \
             -DANYLIBCXX_SYSROOT="$target_sysroot" \
             -DANYLIBCXX_COMPILER="${{ matrix.compiler }}" \
+            -DANYPS5_HEADERS="$PWD/prx-headers/include/anyps5" \
             -DANYLIBCXX_PACKAGE_VERSION="$PACKAGE_VERSION"
       - name: Generate and package headers
         run: cmake --build build --target anylibcxx_headers --parallel 4
@@ -143,16 +154,6 @@ jobs:
           set -euo pipefail
           cmake --build build --target anylibcxx_math_abi anylibcxx_jump_abi anylibcxx_callback_abi --parallel 4
           ctest --test-dir build --output-on-failure
-      - name: Verify AnyPS5 release and headers
-        shell: bash
-        run: |
-          set -euo pipefail
-          revision=$(git ls-remote --exit-code https://github.com/boykopovar/AnyPS5.git "refs/tags/$ANYPS5_VERSION" | cut -f1)
-          test "$revision" = "$ANYPS5_COMMIT"
-          curl --fail --location --retry 3 "https://github.com/boykopovar/AnyPS5/releases/download/$ANYPS5_VERSION/prx-headers-$ANYPS5_VERSION.zip" -o prx-headers.zip
-          echo "$ANYPS5_HEADERS_SHA256  prx-headers.zip" | sha256sum --check
-          cmake -E make_directory prx-headers
-          cmake -E chdir prx-headers cmake -E tar xf ../prx-headers.zip
       - name: Check relocated package
         env:
           ARCHIVE_EXTENSION: ${{ matrix.extension }}

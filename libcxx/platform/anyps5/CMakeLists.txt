@@ -42,6 +42,16 @@ foreach(header cxxabi.h __cxxabi_config.h)
     install(FILES "${ANYLIBCXX_LLVM_ROOT}/libcxxabi/include/${header}" DESTINATION include/c++/v1 COMPONENT cxx-headers)
 endforeach()
 set_target_properties(cxx_static PROPERTIES OUTPUT_NAME anycxx)
+set(ANYPS5_HEADERS "" CACHE PATH "AnyPS5 public headers")
+if(NOT EXISTS "${ANYPS5_HEADERS}/prx/libkernel/include/Api.hpp" OR NOT EXISTS "${ANYPS5_HEADERS}/prx/libc/include/Api.hpp")
+    message(FATAL_ERROR "Set ANYPS5_HEADERS to include/anyps5 from the AnyPS5 v0.1.6 headers archive")
+endif()
+set(filesystemSources
+    "${ANYLIBCXX_LLVM_ROOT}/libcxx/src/filesystem/operations.cpp"
+    "${ANYLIBCXX_LLVM_ROOT}/libcxx/src/filesystem/directory_entry.cpp"
+    "${ANYLIBCXX_LLVM_ROOT}/libcxx/src/filesystem/directory_iterator.cpp")
+set_source_files_properties(${filesystemSources} TARGET_DIRECTORY cxx_static PROPERTIES COMPILE_OPTIONS "-isystem;${ANYPS5_HEADERS}")
+target_sources(cxx_static PRIVATE ${filesystemSources})
 get_target_property(runtimeSources cxx_static SOURCES)
 list(FILTER runtimeSources EXCLUDE REGEX "^(exception|chrono|print|random|filesystem/filesystem_clock)[.]cpp$")
 if(WIN32)
@@ -52,6 +62,9 @@ if(NOT WIN32)
     target_sources(cxx_static PRIVATE src/Scanning.cpp src/Elf/Math.cpp)
 endif()
 add_library(anylibcxx_builtins OBJECT
+    "${ANYLIBCXX_LLVM_ROOT}/compiler-rt/lib/builtins/divmodti4.c"
+    "${ANYLIBCXX_LLVM_ROOT}/compiler-rt/lib/builtins/divti3.c"
+    "${ANYLIBCXX_LLVM_ROOT}/compiler-rt/lib/builtins/modti3.c"
     "${ANYLIBCXX_LLVM_ROOT}/compiler-rt/lib/builtins/udivmodti4.c"
     "${ANYLIBCXX_LLVM_ROOT}/compiler-rt/lib/builtins/popcountdi2.c")
 set_target_properties(anylibcxx_builtins PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -138,7 +151,8 @@ if(WIN32)
     target_include_directories(anylibcxx_runtime SYSTEM BEFORE INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include/Windows")
     target_compile_definitions(anylibcxx_runtime INTERFACE _CRTIMP= __USE_MINGW_ANSI_STDIO=0 __MSVCRT_VERSION__=0x700 _CRT_SECURE_CPP_OVERLOAD_SECURE_NAMES=0)
     set(windowsImports)
-    foreach(source IN LISTS commonAdapterSources windowsAdapterSources)
+    set(filesystemImports include/Runtime/Filesystem.hpp)
+    foreach(source IN LISTS commonAdapterSources windowsAdapterSources filesystemImports)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${source}")
         file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${source}" sourceText)
         string(REGEX MATCHALL "[A-Za-z_][A-Za-z0-9_]*_nid_postfix" sourceImports "${sourceText}")

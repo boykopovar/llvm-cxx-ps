@@ -22,9 +22,12 @@
 #include "error.h"
 #include "file_descriptor.h"
 #include "path_parser.h"
+#if !defined(_LIBCPP_ABI_PS5)
 #include "posix_compat.h"
+#endif
 #include "time_utils.h"
 
+#if !defined(_LIBCPP_ABI_PS5)
 #if defined(_LIBCPP_WIN32API)
 #  define WIN32_LEAN_AND_MEAN
 #  define NOMINMAX
@@ -74,6 +77,7 @@
 #  pragma comment(lib, "rt")
 #endif
 
+#endif
 _LIBCPP_BEGIN_NAMESPACE_FILESYSTEM
 
 using detail::capture_errno;
@@ -105,7 +109,12 @@ path __canonical(path const& orig_p, error_code* ec) {
   ErrorHandler<path> err("canonical", ec, &orig_p, &cwd);
 
   path p = __do_absolute(orig_p, &cwd, ec);
-#if (defined(_POSIX_VERSION) && _POSIX_VERSION >= 200112) || defined(_LIBCPP_WIN32API)
+#if defined(_LIBCPP_ABI_PS5)
+  char buffer[detail::GuestPathMax];
+  if (!detail::canonicalPath(p, buffer))
+    return err.report(detail::get_last_error());
+  return path(buffer);
+#elif (defined(_POSIX_VERSION) && _POSIX_VERSION >= 200112) || defined(_LIBCPP_WIN32API)
   std::unique_ptr<path::value_type, decltype(&::free)> hold(detail::realpath(p.c_str(), nullptr), &::free);
   if (hold.get() == nullptr)
     return err.report(detail::get_last_error());
@@ -123,6 +132,7 @@ path __canonical(path const& orig_p, error_code* ec) {
 #endif
 }
 
+#if !defined(_LIBCPP_ABI_PS5)
 void __copy(const path& from, const path& to, copy_options options, error_code* ec) {
   ErrorHandler<void> err("copy", ec, &from, &to);
 
@@ -474,6 +484,7 @@ void __copy_symlink(const path& existing_symlink, const path& new_symlink, error
     __create_symlink(real_path, new_symlink, ec);
 }
 
+#endif
 bool __create_directories(const path& p, error_code* ec) {
   ErrorHandler<bool> err("create_directories", ec, &p);
 
@@ -548,6 +559,7 @@ bool __create_directory(path const& p, path const& attributes, error_code* ec) {
   return false;
 }
 
+#if !defined(_LIBCPP_ABI_PS5)
 void __create_directory_symlink(path const& from, path const& to, error_code* ec) {
   ErrorHandler<void> err("create_directory_symlink", ec, &from, &to);
   if (detail::symlink_dir(from.c_str(), to.c_str()) == -1)
@@ -566,9 +578,16 @@ void __create_symlink(path const& from, path const& to, error_code* ec) {
     return err.report(detail::get_last_error());
 }
 
+#endif
 path __current_path(error_code* ec) {
   ErrorHandler<path> err("current_path", ec);
 
+#if defined(_LIBCPP_ABI_PS5)
+  char buffer[detail::GuestPathMax];
+  if (!detail::currentPath(buffer))
+    return err.report(detail::get_last_error());
+  return path(buffer);
+#else
 #if defined(_LIBCPP_WIN32API) || defined(__GLIBC__) || defined(__APPLE__)
   // Common extension outside of POSIX getcwd() spec, without needing to
   // preallocate a buffer. Also supported by a number of other POSIX libcs.
@@ -609,6 +628,7 @@ path __current_path(error_code* ec) {
     return err.report(detail::get_last_error(), "call to getcwd failed");
 
   return {hold.get()};
+#endif
 }
 
 void __current_path(const path& p, error_code* ec) {
@@ -760,7 +780,12 @@ void __permissions(const path& p, perms prms, perm_options opts, error_code* ec)
   }
   const auto real_perms = static_cast<detail::ModeT>(prms & perms::mask);
 
-#if defined(AT_SYMLINK_NOFOLLOW) && defined(AT_FDCWD)
+#if defined(_LIBCPP_ABI_PS5)
+  if (set_sym_perms)
+    return err.report(errc::operation_not_supported);
+  if (detail::chmod(p, real_perms) == -1)
+    return err.report(capture_errno());
+#elif defined(AT_SYMLINK_NOFOLLOW) && defined(AT_FDCWD)
   const int flags = set_sym_perms ? AT_SYMLINK_NOFOLLOW : 0;
   if (detail::fchmodat(AT_FDCWD, p.c_str(), real_perms, flags) == -1) {
     return err.report(detail::get_last_error());
@@ -774,6 +799,7 @@ void __permissions(const path& p, perms prms, perm_options opts, error_code* ec)
 #endif
 }
 
+#if !defined(_LIBCPP_ABI_PS5)
 path __read_symlink(const path& p, error_code* ec) {
   ErrorHandler<path> err("read_symlink", ec, &p);
 
@@ -806,6 +832,7 @@ path __read_symlink(const path& p, error_code* ec) {
   return {buff.get()};
 }
 
+#endif
 bool __remove(const path& p, error_code* ec) {
   ErrorHandler<bool> err("remove", ec, &p);
   if (detail::remove(p.c_str()) == -1) {
@@ -824,7 +851,7 @@ bool __remove(const path& p, error_code* ec) {
 //
 // The second implementation is used on platforms where `openat()` & friends are available,
 // and it threads file descriptors through recursive calls to avoid such race conditions.
-#if defined(_LIBCPP_WIN32API) || defined(__MVS__)
+#if defined(_LIBCPP_WIN32API) || defined(__MVS__) || defined(_LIBCPP_ABI_PS5)
 #  define REMOVE_ALL_USE_DIRECTORY_ITERATOR
 #endif
 
@@ -969,10 +996,17 @@ void __rename(const path& from, const path& to, error_code* ec) {
 
 void __resize_file(const path& p, uintmax_t size, error_code* ec) {
   ErrorHandler<void> err("resize_file", ec, &p);
+#if defined(_LIBCPP_ABI_PS5)
+  if (size > static_cast<uintmax_t>(numeric_limits<int64_t>::max()))
+    return err.report(errc::file_too_large);
+  if (detail::truncate(p.c_str(), static_cast<int64_t>(size)) == -1)
+#else
   if (detail::truncate(p.c_str(), static_cast< ::off_t>(size)) == -1)
+#endif
     return err.report(detail::get_last_error());
 }
 
+#if !defined(_LIBCPP_ABI_PS5)
 space_info __space(const path& p, error_code* ec) {
   ErrorHandler<void> err("space", ec, &p);
   space_info si;
@@ -994,10 +1028,12 @@ space_info __space(const path& p, error_code* ec) {
   return si;
 }
 
+#endif
 file_status __status(const path& p, error_code* ec) { return detail::posix_stat(p, ec); }
 
 file_status __symlink_status(const path& p, error_code* ec) { return detail::posix_lstat(p, ec); }
 
+#if !defined(_LIBCPP_ABI_PS5)
 path __temp_directory_path(error_code* ec) {
   ErrorHandler<path> err("temp_directory_path", ec);
 
@@ -1041,6 +1077,7 @@ path __temp_directory_path(error_code* ec) {
   return p;
 }
 
+#endif
 path __weakly_canonical(const path& p, error_code* ec) {
   ErrorHandler<path> err("weakly_canonical", ec, &p);
 

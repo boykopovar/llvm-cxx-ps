@@ -12,7 +12,9 @@
 #include <system_error>
 
 #include "file_descriptor.h"
+#if !defined(_LIBCPP_ABI_PS5)
 #include "posix_compat.h"
+#endif
 #include "time_utils.h"
 
 _LIBCPP_BEGIN_NAMESPACE_FILESYSTEM
