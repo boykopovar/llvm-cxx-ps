@@ -1,6 +1,7 @@
 #include "Runtime/Kernel.hpp"
 
 #include <chrono>
+#include <filesystem>
 #include <exception>
 #include <limits>
 
@@ -32,3 +33,9 @@ time_t system_clock::to_time_t(const time_point& value) noexcept { return static
 system_clock::time_point system_clock::from_time_t(time_t value) noexcept { return time_point(seconds(value)); }
 }
 _LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_BEGIN_NAMESPACE_FILESYSTEM
+_FilesystemClock::time_point _FilesystemClock::now() noexcept {
+    return from_sys(chrono::system_clock::now());
+}
+_LIBCPP_END_NAMESPACE_FILESYSTEM
