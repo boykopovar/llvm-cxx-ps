@@ -2,6 +2,13 @@ extern "C" __uint128_t __udivti3(__uint128_t, __uint128_t);
 extern "C" __uint128_t __umodti3(__uint128_t, __uint128_t);
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <csignal>
+#include <execution>
+#include <filesystem>
+#include <sstream>
+#include <syncstream>
+#include <type_traits>
 #include <cerrno>
 #include <csetjmp>
 #include <cmath>
@@ -23,6 +30,18 @@ extern "C" __uint128_t __umodti3(__uint128_t, __uint128_t);
 #include <string>
 
 namespace {
+#if __has_builtin(__is_layout_compatible) && __has_builtin(__is_pointer_interconvertible_base_of)
+struct Base { int value; };
+struct Derived : Base {};
+static_assert(std::is_layout_compatible_v<Base, Derived>);
+static_assert(std::is_pointer_interconvertible_base_of_v<Base, Derived>);
+#endif
+
+volatile std::sig_atomic_t received = 0;
+void onSignal(int number) {
+    received = number;
+}
+
 void require(bool value, std::source_location location = std::source_location::current()) { if (!value) throw std::runtime_error("C API check failed at line " + std::to_string(location.line())); }
 int compare(const void* a, const void* b) {
     const auto left = *static_cast<const int*>(a);
@@ -82,6 +101,20 @@ void RunCApiChecks() {
     std::size_t parsedSize;
     require(std::sscanf(formatted, "%ld %Lf %zu", &parsedLong, &parsedReal, &parsedSize) == 3);
     require(parsedLong == -123 && parsedReal == 1.25L && parsedSize == 42);
+    const auto previous = std::signal(SIGINT, onSignal);
+    require(previous != SIG_ERR);
+    const auto result = std::raise(SIGINT);
+    require(std::signal(SIGINT, previous) == onSignal);
+    require(result == 0 && received == SIGINT);
+    std::ostringstream stream;
+    {
+        std::osyncstream output(stream);
+        output << "sync";
+        require(stream.str().empty());
+    }
+    require(stream.str() == "sync");
+    const auto now = std::chrono::file_clock::now();
+    require(std::chrono::file_clock::from_sys(std::chrono::file_clock::to_sys(now)) == now);
     const int orientation = std::fwide(stdin, 0);
     require(std::fwide(stdin, -1) == (orientation == 0 ? -1 : orientation));
     math<float>();
@@ -108,6 +141,9 @@ void RunCApiChecks() {
         require(uniformValue >= 0 && uniformValue < 1);
     }
     std::array<int, 7> values{7, 2, 5, 1, 6, 3, 4};
+    auto copy = values;
+    std::sort(std::execution::par, copy.begin(), copy.end());
+    require(std::is_sorted(copy.begin(), copy.end()));
     std::qsort(values.data(), values.size(), sizeof(int), compare);
     require(std::is_sorted(values.begin(), values.end()));
     const int key = 4;
@@ -165,5 +201,15 @@ void RunCApiChecks() {
     std::rewind(file);
     require(std::fgets(text, sizeof(text), file) == text && std::strcmp(text, "abc\n") == 0);
     require(std::fsetpos(file, &position) == 0);
+    require(std::fflush(file) == 0);
+    const std::filesystem::path filename("anylibcxx-abi-check.tmp");
+    require(std::filesystem::is_regular_file(filename));
+    require(std::filesystem::file_size(filename) > 0);
+    require(std::filesystem::last_write_time(filename) <= std::chrono::file_clock::now());
+    bool found = false;
+    for (const auto& entry : std::filesystem::directory_iterator(".")) {
+        if (entry.path().filename() == filename) found = entry.is_regular_file();
+    }
+    require(found);
     require(std::fclose(file) == 0 && std::remove("anylibcxx-abi-check.tmp") == 0);
 }
