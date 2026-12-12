@@ -2,6 +2,8 @@
 
 C++20 standard library for PS5, Windows and Linux with [AnyPS5](https://github.com/boykopovar/AnyPS5/tree/4cffbeaac33ad978a3fef26829c473a40d9e4ad5/core/libs/prx). Based on [LLVM libc++](https://github.com/llvm/llvm-project/tree/llvmorg-20.1.0/libcxx).
 
+Applications can be compiled with Clang 18+ or GCC 14+ (MinGW-w64 on Windows).
+
 [Build instructions](libcxx/platform/anyps5/README.md) · [Releases](https://github.com/boykopovar/llvm-cxx-ps/releases)
 
 ## C++20 library
