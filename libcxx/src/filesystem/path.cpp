@@ -150,7 +150,7 @@ static PathPartKind ClassifyPathPart(string_view_t Part) {
     return PK_DotDot;
   if (Part == PATHSTR("/"))
     return PK_RootSep;
-#if defined(_LIBCPP_WIN32API)
+#if defined(_LIBCPP_WINDOWS_PATHS)
   if (Part == PATHSTR("\\"))
     return PK_RootSep;
 #endif

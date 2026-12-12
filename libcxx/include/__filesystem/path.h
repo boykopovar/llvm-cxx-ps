@@ -13,6 +13,9 @@
 #include <__algorithm/replace.h>
 #include <__algorithm/replace_copy.h>
 #include <__config>
+#if defined(_LIBCPP_WIN32API) || (defined(_LIBCPP_ABI_PS5) && defined(_WIN32))
+#  define _LIBCPP_WINDOWS_PATHS
+#endif
 #include <__functional/unary_function.h>
 #include <__fwd/functional.h>
 #include <__iterator/back_insert_iterator.h>
@@ -79,7 +82,7 @@ struct __can_convert_char<char32_t> {
 
 template <class _ECharT, __enable_if_t<__can_convert_char<_ECharT>::value, int> = 0>
 _LIBCPP_HIDE_FROM_ABI bool __is_separator(_ECharT __e) {
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
   return __e == _ECharT('/') || __e == _ECharT('\\');
 #  else
   return __e == _ECharT('/');
@@ -183,7 +186,7 @@ struct __is_pathable<_Tp, false, true, false> : __is_pathable_char_array<_Tp> {}
 template <class _Tp>
 struct __is_pathable<_Tp, false, false, true> : __is_pathable_iter<_Tp> {};
 
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
 typedef wstring __path_string;
 typedef wchar_t __path_value;
 #  else
@@ -191,7 +194,7 @@ typedef string __path_string;
 typedef char __path_value;
 #  endif
 
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
 _LIBCPP_EXPORTED_FROM_ABI size_t __wide_to_char(const wstring&, char*, size_t);
 _LIBCPP_EXPORTED_FROM_ABI size_t __char_to_wide(const string&, wchar_t*, size_t);
 #  endif
@@ -205,12 +208,12 @@ struct _PathCVT {
   static_assert(__can_convert_char<_ECharT>::value, "Char type not convertible");
 
   typedef __narrow_to_utf8<sizeof(_ECharT) * __CHAR_BIT__> _Narrower;
-#    if defined(_LIBCPP_WIN32API)
+#    if defined(_LIBCPP_WINDOWS_PATHS)
   typedef __widen_from_utf8<sizeof(wchar_t) * __CHAR_BIT__> _Widener;
 #    endif
 
   _LIBCPP_HIDE_FROM_ABI static void __append_range(__path_string& __dest, _ECharT const* __b, _ECharT const* __e) {
-#    if defined(_LIBCPP_WIN32API)
+#    if defined(_LIBCPP_WINDOWS_PATHS)
     string __utf8;
     _Narrower()(back_inserter(__utf8), __b, __e);
     _Widener()(back_inserter(__dest), __utf8.data(), __utf8.data() + __utf8.size());
@@ -225,7 +228,7 @@ struct _PathCVT {
     if (__b == __e)
       return;
     basic_string<_ECharT> __tmp(__b, __e);
-#    if defined(_LIBCPP_WIN32API)
+#    if defined(_LIBCPP_WINDOWS_PATHS)
     string __utf8;
     _Narrower()(back_inserter(__utf8), __tmp.data(), __tmp.data() + __tmp.length());
     _Widener()(back_inserter(__dest), __utf8.data(), __utf8.data() + __utf8.size());
@@ -243,7 +246,7 @@ struct _PathCVT {
     basic_string<_ECharT> __tmp;
     for (; *__b != __sentinel; ++__b)
       __tmp.push_back(*__b);
-#    if defined(_LIBCPP_WIN32API)
+#    if defined(_LIBCPP_WINDOWS_PATHS)
     string __utf8;
     _Narrower()(back_inserter(__utf8), __tmp.data(), __tmp.data() + __tmp.length());
     _Widener()(back_inserter(__dest), __utf8.data(), __utf8.data() + __utf8.size());
@@ -287,14 +290,18 @@ struct _PathCVT<__path_value> {
   }
 };
 
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
 template <>
 struct _PathCVT<char> {
   _LIBCPP_HIDE_FROM_ABI static void __append_string(__path_string& __dest, const basic_string<char>& __str) {
+#    if defined(_LIBCPP_ABI_PS5)
+    __widen_from_utf8<sizeof(wchar_t) * __CHAR_BIT__>()(back_inserter(__dest), __str.data(), __str.data() + __str.size());
+#    else
     size_t __size = __char_to_wide(__str, nullptr, 0);
     size_t __pos  = __dest.size();
     __dest.resize(__pos + __size);
     __char_to_wide(__str, const_cast<__path_value*>(__dest.data()) + __pos, __size);
+#    endif
   }
 
   template <class _Iter, __enable_if_t<__has_exactly_input_iterator_category<_Iter>::value, int> = 0>
@@ -342,10 +349,14 @@ template <>
 struct _PathExport<char> {
   template <class _Str>
   _LIBCPP_HIDE_FROM_ABI static void __append(_Str& __dest, const __path_string& __src) {
+#    if defined(_LIBCPP_ABI_PS5)
+    __narrow_to_utf8<sizeof(wchar_t) * __CHAR_BIT__>()(back_inserter(__dest), __src.data(), __src.data() + __src.size());
+#    else
     size_t __size = __wide_to_char(__src, nullptr, 0);
     size_t __pos  = __dest.size();
     __dest.resize(__size);
     __wide_to_char(__src, const_cast<char*>(__dest.data()) + __pos, __size);
+#    endif
   }
 };
 
@@ -389,7 +400,7 @@ class _LIBCPP_EXPORTED_FROM_ABI path {
   using _SourceCVT _LIBCPP_NODEBUG = _PathCVT<_SourceChar<_Tp> >;
 
 public:
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
   typedef wchar_t value_type;
   static constexpr value_type preferred_separator = L'\\';
 #  else
@@ -475,7 +486,7 @@ public:
 
 public:
   // appends
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
   _LIBCPP_HIDE_FROM_ABI path& operator/=(const path& __p) {
     auto __p_root_name      = __p.__root_name();
     auto __p_root_name_size = __p_root_name.size();
@@ -609,7 +620,7 @@ public:
   _LIBCPP_HIDE_FROM_ABI void clear() noexcept { __pn_.clear(); }
 
   _LIBCPP_HIDE_FROM_ABI path& make_preferred() {
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
     std::replace(__pn_.begin(), __pn_.end(), L'/', L'\\');
 #  endif
     return *this;
@@ -672,7 +683,7 @@ public:
 
   _LIBCPP_HIDE_FROM_ABI operator string_type() const { return __pn_; }
 
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
   _LIBCPP_HIDE_FROM_ABI std::wstring wstring() const { return __pn_; }
 
   _LIBCPP_HIDE_FROM_ABI std::wstring generic_wstring() const {
@@ -798,7 +809,7 @@ public:
   _LIBCPP_HIDE_FROM_ABI path root_name() const { return string_type(__root_name()); }
   _LIBCPP_HIDE_FROM_ABI path root_directory() const { return string_type(__root_directory()); }
   _LIBCPP_HIDE_FROM_ABI path root_path() const {
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
     return string_type(__root_path_raw());
 #  else
     return root_name().append(string_type(__root_directory()));
@@ -823,7 +834,7 @@ public:
   _LIBCPP_HIDE_FROM_ABI bool has_extension() const { return !__extension().empty(); }
 
   _LIBCPP_HIDE_FROM_ABI bool is_absolute() const {
-#  if defined(_LIBCPP_WIN32API)
+#  if defined(_LIBCPP_WINDOWS_PATHS)
     __string_view __root_name_str = __root_name();
     __string_view __root_dir      = __root_directory();
     if (__root_name_str.size() == 2 && __root_name_str[1] == ':') {
