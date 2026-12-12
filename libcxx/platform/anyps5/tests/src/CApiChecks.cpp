@@ -82,12 +82,8 @@ void RunCApiChecks() {
     std::size_t parsedSize;
     require(std::sscanf(formatted, "%ld %Lf %zu", &parsedLong, &parsedReal, &parsedSize) == 3);
     require(parsedLong == -123 && parsedReal == 1.25L && parsedSize == 42);
-#ifdef _WIN32
-    bool rejected = false;
-    auto* volatile wideOrientation = &std::fwide;
-    try { wideOrientation(nullptr, 0); } catch (const std::runtime_error&) { rejected = true; }
-    require(rejected);
-#endif
+    const int orientation = std::fwide(stdin, 0);
+    require(std::fwide(stdin, -1) == (orientation == 0 ? -1 : orientation));
     math<float>();
     math<double>();
     math<long double>();

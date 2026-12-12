@@ -10,6 +10,8 @@
 class FileStream;
 
 extern "C" {
+int __attribute__((sysv_abi)) fwide_nid_postfix(FileStream* stream, int mode);
+int fwide(FILE* stream, int mode) { return fwide_nid_postfix(reinterpret_cast<FileStream*>(stream), mode); }
 FILE* __attribute__((sysv_abi)) fopen_nid_postfix(const char* path, const char* mode);
 FILE* fopen(const char* path, const char* mode) { return fopen_nid_postfix(path, mode); }
 FILE* __attribute__((sysv_abi)) freopen_nid_postfix(const char* path, const char* mode, FILE* stream);

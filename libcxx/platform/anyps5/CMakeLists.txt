@@ -120,6 +120,7 @@ if(WIN32)
         src/Windows/Conversion.cpp
         src/Windows/ExceptionTransport.cpp
         src/Windows/Formatting.cpp
+        src/Windows/Signals.cpp
         src/Windows/Unavailable.cpp
     )
     target_sources(cxx_static PRIVATE ${windowsAdapterSources})
