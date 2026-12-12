@@ -98,6 +98,14 @@ int fseeko(FILE*, long long, int);
 long long ftello(FILE*);
 FILE* fdopen(int, const char*);
 int fileno(FILE*);
+void _lock_file(FILE*);
+void _unlock_file(FILE*);
+int _fileno(FILE*);
+long long _ftelli64(FILE*);
+FILE* _wfreopen(const wchar_t*, const wchar_t*, FILE*);
+FILE* _wfdopen(int, const wchar_t*);
+int _fflush_nolock(FILE*);
+int _ungetc_nolock(int, FILE*);
 #ifdef __cplusplus
 }
 #endif
