@@ -7,6 +7,8 @@
 #undef getwc
 #undef putwc
 
+class FileStream;
+
 extern "C" {
 FILE* __attribute__((sysv_abi)) fopen_nid_postfix(const char* path, const char* mode);
 FILE* fopen(const char* path, const char* mode) { return fopen_nid_postfix(path, mode); }
@@ -51,13 +53,13 @@ int ferror(FILE* stream) { return ferror_nid_postfix(stream); }
 void __attribute__((sysv_abi)) clearerr_nid_postfix(FILE* stream);
 void clearerr(FILE* stream) { return clearerr_nid_postfix(stream); }
 
-__declspec(dllimport) extern FILE* __stdinp_nid_postfix;
-__declspec(dllimport) extern FILE* __stdoutp_nid_postfix;
-__declspec(dllimport) extern FILE* __stderrp_nid_postfix;
+__declspec(dllimport) extern FileStream* __stdinp_nid_postfix;
+__declspec(dllimport) extern FileStream* __stdoutp_nid_postfix;
+__declspec(dllimport) extern FileStream* __stderrp_nid_postfix;
 FILE* __acrt_iob_func(unsigned index) {
-    if (index == 0) return __stdinp_nid_postfix;
-    if (index == 1) return __stdoutp_nid_postfix;
-    if (index == 2) return __stderrp_nid_postfix;
+    if (index == 0) return reinterpret_cast<FILE*>(__stdinp_nid_postfix);
+    if (index == 1) return reinterpret_cast<FILE*>(__stdoutp_nid_postfix);
+    if (index == 2) return reinterpret_cast<FILE*>(__stderrp_nid_postfix);
     throw std::invalid_argument("Invalid standard stream");
 }
 int __attribute__((sysv_abi)) fseeko_nid_postfix(FILE* stream, long long offset, int origin);

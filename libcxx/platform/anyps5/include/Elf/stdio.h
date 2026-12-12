@@ -11,18 +11,27 @@
 #undef ANYLIBCXX_RESTORE_STDIO_INLINES
 #endif
 #ifdef __cplusplus
+class FileStream;
 extern "C" {
+#else
+typedef struct FileStream FileStream;
 #endif
-extern FILE* __stdinp_nid_postfix;
-extern FILE* __stdoutp_nid_postfix;
-extern FILE* __stderrp_nid_postfix;
+extern FileStream* __stdinp_nid_postfix;
+extern FileStream* __stdoutp_nid_postfix;
+extern FileStream* __stderrp_nid_postfix;
 #ifdef __cplusplus
 }
 #endif
 #undef stdin
 #undef stdout
 #undef stderr
-#define stdin __stdinp_nid_postfix
-#define stdout __stdoutp_nid_postfix
-#define stderr __stderrp_nid_postfix
+#ifdef __cplusplus
+#define stdin reinterpret_cast<FILE*>(__stdinp_nid_postfix)
+#define stdout reinterpret_cast<FILE*>(__stdoutp_nid_postfix)
+#define stderr reinterpret_cast<FILE*>(__stderrp_nid_postfix)
+#else
+#define stdin ((FILE*)__stdinp_nid_postfix)
+#define stdout ((FILE*)__stdoutp_nid_postfix)
+#define stderr ((FILE*)__stderrp_nid_postfix)
+#endif
 #endif
