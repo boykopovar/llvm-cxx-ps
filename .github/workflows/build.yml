@@ -14,6 +14,11 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+env:
+  ANYPS5_VERSION: v0.1.6
+  ANYPS5_COMMIT: 4cffbeaac33ad978a3fef26829c473a40d9e4ad5
+  ANYPS5_HEADERS_SHA256: 00aa708a4a9c9ccfd9f576d159550f3c3895b0d472fe5c7cc2a3f41bcaa9a483
+
 jobs:
   build:
     strategy:
@@ -139,6 +144,16 @@ jobs:
           set -euo pipefail
           cmake --build build --target anylibcxx_math_abi anylibcxx_jump_abi anylibcxx_callback_abi --parallel 4
           ctest --test-dir build --output-on-failure
+      - name: Verify AnyPS5 release and headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git ls-remote --exit-code https://github.com/boykopovar/AnyPS5.git "refs/tags/$ANYPS5_VERSION" | cut -f1)
+          test "$revision" = "$ANYPS5_COMMIT"
+          curl --fail --location --retry 3 "https://github.com/boykopovar/AnyPS5/releases/download/$ANYPS5_VERSION/prx-headers-$ANYPS5_VERSION.zip" -o prx-headers.zip
+          echo "$ANYPS5_HEADERS_SHA256  prx-headers.zip" | sha256sum --check
+          cmake -E make_directory prx-headers
+          cmake -E chdir prx-headers cmake -E tar xf ../prx-headers.zip
       - name: Check relocated package
         env:
           ARCHIVE_EXTENSION: ${{ matrix.extension }}
@@ -161,6 +176,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$PWD/libcxx/platform/anyps5/cmake/toolchains/$TARGET_TOOLCHAIN.cmake" \
             -DANYLIBCXX_SYSROOT="$target_sysroot" \
             -DANYLIBCXX_COMPILER="${{ matrix.compiler }}" \
+            -DANYPS5_HEADERS="$PWD/prx-headers/include/anyps5" \
             -DAnyLibcxx_DIR="$PWD/relocated/lib/cmake/AnyLibcxx"
           cmake --build build-consumer --parallel 4
           llvm-ar t relocated/lib/libanycxx.a > archive-members.txt
@@ -181,6 +197,7 @@ jobs:
             -DCMAKE_SYSROOT="$PWD/sysroot" \
             -DCMAKE_CXX_FLAGS="-fPIC -fno-stack-protector -isystem $PWD/sysroot/usr/include/x86_64-linux-gnu" \
             -DANYLIBCXX_TARGET="$TARGET_PLATFORM" \
+            -DANYPS5_HEADERS="$PWD/prx-headers/include/anyps5" \
             -DAnyLibcxx_DIR="$PWD/relocated/lib/cmake/AnyLibcxx"
           cmake --build build-consumer-gcc --parallel 4
           find build-consumer-gcc/CMakeFiles/PackageCheck.dir -name '*.o' -exec llvm-nm --undefined-only {} + > gcc-consumer-imports.txt
@@ -218,7 +235,7 @@ jobs:
           echo '9a483ccdf745cd6d957b7d75257d41c36052205f9484f6e356e25db3c6f3cdd4  adk-sdk.zip' | sha256sum --check
           cmake -E make_directory adk-sdk
           cmake -E chdir adk-sdk cmake -E tar xf ../adk-sdk.zip
-          python adk-sdk/tools/setup.py adk-deps --target windows
+          python adk-sdk/tools/setup.py adk-deps --target windows --anyps5-version "$ANYPS5_VERSION"
           cmake -S libcxx/platform/anyps5/tests/RuntimeConsumer -B build-runtime -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/libcxx/platform/anyps5/cmake/toolchains/Windows.cmake" \
