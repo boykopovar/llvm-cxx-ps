@@ -220,6 +220,16 @@ _LIBCPP_PUSH_MACROS
 
 _LIBCPP_BEGIN_NAMESPACE_STD
 
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
+_LIBCPP_HIDE_FROM_ABI inline auto __filebuf_path(const filesystem::path& __path) {
+#      if defined(_LIBCPP_ABI_PS5) && defined(_WIN32)
+  return __path.string();
+#      else
+  return __path.c_str();
+#      endif
+}
+#    endif
+
 #    if _LIBCPP_STD_VER >= 26 && defined(_LIBCPP_WIN32API)
 _LIBCPP_EXPORTED_FROM_ABI void* __filebuf_windows_native_handle(FILE* __file) noexcept;
 #    endif
@@ -260,10 +270,10 @@ public:
 #    endif
   _LIBCPP_HIDE_FROM_ABI basic_filebuf* open(const string& __s, ios_base::openmode __mode);
 
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY _LIBCPP_HIDE_FROM_ABI basic_filebuf*
   open(const filesystem::path& __p, ios_base::openmode __mode) {
-    return open(__p.c_str(), __mode);
+    return open(std::__filebuf_path(__p), __mode);
   }
 #    endif
   _LIBCPP_HIDE_FROM_ABI basic_filebuf* __open(int __fd, ios_base::openmode __mode);
@@ -1112,11 +1122,11 @@ public:
   _LIBCPP_HIDE_FROM_ABI explicit basic_ifstream(const wchar_t* __s, ios_base::openmode __mode = ios_base::in);
 #    endif
   _LIBCPP_HIDE_FROM_ABI explicit basic_ifstream(const string& __s, ios_base::openmode __mode = ios_base::in);
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   template <class _Tp, class = enable_if_t<is_same_v<_Tp, filesystem::path>>>
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY
       _LIBCPP_HIDE_FROM_ABI explicit basic_ifstream(const _Tp& __p, ios_base::openmode __mode = ios_base::in)
-      : basic_ifstream(__p.c_str(), __mode) {}
+      : basic_ifstream(std::__filebuf_path(__p), __mode) {}
 #    endif // _LIBCPP_STD_VER >= 17
   _LIBCPP_HIDE_FROM_ABI basic_ifstream(basic_ifstream&& __rhs);
   _LIBCPP_HIDE_FROM_ABI basic_ifstream& operator=(basic_ifstream&& __rhs);
@@ -1132,10 +1142,10 @@ public:
   void open(const wchar_t* __s, ios_base::openmode __mode = ios_base::in);
 #    endif
   void open(const string& __s, ios_base::openmode __mode = ios_base::in);
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY _LIBCPP_HIDE_FROM_ABI void
   open(const filesystem::path& __p, ios_base::openmode __mode = ios_base::in) {
-    return open(__p.c_str(), __mode);
+    return open(std::__filebuf_path(__p), __mode);
   }
 #    endif // _LIBCPP_STD_VER >= 17
 
@@ -1269,11 +1279,11 @@ public:
 #    endif
   _LIBCPP_HIDE_FROM_ABI explicit basic_ofstream(const string& __s, ios_base::openmode __mode = ios_base::out);
 
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   template <class _Tp, class = enable_if_t<is_same_v<_Tp, filesystem::path>>>
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY
       _LIBCPP_HIDE_FROM_ABI explicit basic_ofstream(const _Tp& __p, ios_base::openmode __mode = ios_base::out)
-      : basic_ofstream(__p.c_str(), __mode) {}
+      : basic_ofstream(std::__filebuf_path(__p), __mode) {}
 #    endif // _LIBCPP_STD_VER >= 17
 
   _LIBCPP_HIDE_FROM_ABI basic_ofstream(basic_ofstream&& __rhs);
@@ -1291,10 +1301,10 @@ public:
 #    endif
   void open(const string& __s, ios_base::openmode __mode = ios_base::out);
 
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY _LIBCPP_HIDE_FROM_ABI void
   open(const filesystem::path& __p, ios_base::openmode __mode = ios_base::out) {
-    return open(__p.c_str(), __mode);
+    return open(std::__filebuf_path(__p), __mode);
   }
 #    endif // _LIBCPP_STD_VER >= 17
 
@@ -1431,11 +1441,11 @@ public:
   _LIBCPP_HIDE_FROM_ABI explicit basic_fstream(const string& __s,
                                                ios_base::openmode __mode = ios_base::in | ios_base::out);
 
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   template <class _Tp, class = enable_if_t<is_same_v<_Tp, filesystem::path>>>
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY _LIBCPP_HIDE_FROM_ABI explicit basic_fstream(
       const _Tp& __p, ios_base::openmode __mode = ios_base::in | ios_base::out)
-      : basic_fstream(__p.c_str(), __mode) {}
+      : basic_fstream(std::__filebuf_path(__p), __mode) {}
 #    endif // _LIBCPP_STD_VER >= 17
 
   _LIBCPP_HIDE_FROM_ABI basic_fstream(basic_fstream&& __rhs);
@@ -1455,10 +1465,10 @@ public:
 #    endif
   _LIBCPP_HIDE_FROM_ABI void open(const string& __s, ios_base::openmode __mode = ios_base::in | ios_base::out);
 
-#    if _LIBCPP_STD_VER >= 17 && _LIBCPP_HAS_FILESYSTEM
+#    if _LIBCPP_STD_VER >= 17 && (_LIBCPP_HAS_FILESYSTEM || defined(_LIBCPP_ABI_PS5))
   _LIBCPP_AVAILABILITY_FILESYSTEM_LIBRARY _LIBCPP_HIDE_FROM_ABI void
   open(const filesystem::path& __p, ios_base::openmode __mode = ios_base::in | ios_base::out) {
-    return open(__p.c_str(), __mode);
+    return open(std::__filebuf_path(__p), __mode);
   }
 #    endif // _LIBCPP_STD_VER >= 17
 
