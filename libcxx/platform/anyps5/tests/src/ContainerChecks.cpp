@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -78,6 +79,10 @@ struct UnwindObserver {
 }
 
 void RunContainerChecks(unsigned int seed) {
+    const auto hash = [](unsigned value) { return static_cast<std::size_t>(value); };
+    const auto equal = [](unsigned a, unsigned b) { return a == b; };
+    std::unordered_set<unsigned, decltype(hash), decltype(equal)> keys;
+    require(keys.insert(seed).second && keys.contains(seed), "Const hash or equality predicate failed");
     require(std::uncaught_exceptions() == 0, "Unexpected initial exception count");
     for (unsigned iteration = 0; iteration < 128; ++iteration) {
         NestedDocument original;
