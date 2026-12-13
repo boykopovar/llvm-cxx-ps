@@ -16,3 +16,7 @@ add_test(NAME runtime COMMAND RuntimeCheck)
 set_tests_properties(runtime PROPERTIES TIMEOUT 30)
 add_test(NAME noexcept COMMAND NoexceptCheck)
 set_tests_properties(noexcept PROPERTIES TIMEOUT 10)
+if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND ANYPS5_VERSION STREQUAL "v0.1.6")
+    # TODO: Restore strict noexcept testing after AnyPS5 fixes std::current_exception().
+    set_tests_properties(noexcept PROPERTIES SKIP_RETURN_CODE 2)
+endif()

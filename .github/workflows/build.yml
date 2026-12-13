@@ -242,6 +242,7 @@ jobs:
             -DANYLIBCXX_COMPILER="${{ matrix.compiler }}" \
             -DANYLIBCXX_SYSROOT="$(cygpath -m /mingw64)" \
             -DAnyDevKit_DIR="$PWD/adk-sdk/lib/cmake/AnyDevKit" \
+            -DANYPS5_VERSION="$ANYPS5_VERSION" \
             -DADK_DEPENDENCY_ROOT="$PWD/adk-deps/windows" \
             -DAnyLibcxx_DIR="$PWD/relocated/lib/cmake/AnyLibcxx"
           cmake --build build-runtime --parallel 4
