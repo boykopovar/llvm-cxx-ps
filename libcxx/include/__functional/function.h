@@ -274,8 +274,13 @@ public:
   _LIBCPP_HIDE_FROM_ABI explicit __func(_Fp&& __f, _Alloc&& __a) : __f_(std::move(__f), std::move(__a)) {}
 
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL virtual __base<_Rp(_ArgTypes...)>* __clone() const;
+#  if defined(_LIBCPP_ABI_PS5) && defined(_LIBCPP_COMPILER_GCC)
+  _LIBCPP_HIDDEN _LIBCPP_NOINLINE virtual void __clone(__base<_Rp(_ArgTypes...)>*) const;
+  _LIBCPP_HIDDEN _LIBCPP_NOINLINE virtual void destroy() _NOEXCEPT;
+#  else
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL virtual void __clone(__base<_Rp(_ArgTypes...)>*) const;
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL virtual void destroy() _NOEXCEPT;
+#  endif
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL virtual void destroy_deallocate() _NOEXCEPT;
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL virtual _Rp operator()(_ArgTypes&&... __arg);
 #  if _LIBCPP_HAS_RTTI

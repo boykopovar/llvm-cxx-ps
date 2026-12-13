@@ -4,6 +4,7 @@
 #include <cxxabi.h>
 #include <iomanip>
 #include <format>
+#include <functional>
 #include <sstream>
 #include <any>
 #include <atomic>
@@ -50,6 +51,29 @@ void expectException(TAction action) {
     require(caught, "Expected exception was not thrown");
 }
 
+struct Lookup {
+    using Value = std::shared_ptr<const unsigned>;
+    std::function<Value(unsigned)> read;
+    explicit Lookup(std::function<Value(unsigned)> callback) : read(std::move(callback)) {}
+};
+
+void checkFunctionCapture(unsigned seed) {
+    std::weak_ptr<const unsigned> observer;
+    {
+        auto value = std::make_shared<const unsigned>(seed);
+        observer = value;
+        auto lookup = std::make_unique<Lookup>([&seed, value, entries = std::vector<Lookup::Value>(3)](unsigned index) mutable {
+            if (index == seed % entries.size()) entries.at(index) = value;
+            return entries.at(index);
+        });
+        value.reset();
+        auto copy = lookup->read;
+        lookup.reset();
+        require(copy(seed % 3) == observer.lock() && !observer.expired(), "Copied function lost its capture");
+    }
+    require(observer.expired(), "Function did not release its capture");
+}
+
 struct CollisionHash {
     std::size_t operator()(unsigned int value) const noexcept { return value % 7; }
 };
@@ -79,6 +103,7 @@ struct UnwindObserver {
 }
 
 void RunContainerChecks(unsigned int seed) {
+    checkFunctionCapture(seed);
     const auto hash = [](unsigned value) { return static_cast<std::size_t>(value); };
     const auto equal = [](unsigned a, unsigned b) { return a == b; };
     std::unordered_set<unsigned, decltype(hash), decltype(equal)> keys;
