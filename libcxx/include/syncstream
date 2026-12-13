@@ -327,7 +327,11 @@ public:
 protected:
   // [syncstream.syncbuf.virtuals], overridden virtual functions
 
+#      if defined(_LIBCPP_ABI_PS5) && defined(_LIBCPP_COMPILER_GCC)
+  _LIBCPP_HIDDEN
+#      else
   _LIBCPP_HIDE_FROM_ABI_VIRTUAL
+#      endif
   int sync() override {
     if (__emit_on_sync_ && !emit(true))
       return -1;
